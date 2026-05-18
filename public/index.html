@@ -1,0 +1,168 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Pure On-Page SEO Checker</title>
+  <style>
+    :root {
+      font-family: Inter, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      color: #172033;
+      background: #f6f8fb;
+    }
+    body { margin: 0; }
+    .wrap { max-width: 1120px; margin: 0 auto; padding: 32px 18px 60px; }
+    .hero { background: white; border: 1px solid #e3e8ef; border-radius: 18px; padding: 28px; box-shadow: 0 8px 24px rgba(20, 30, 50, .06); }
+    h1 { margin: 0 0 10px; font-size: clamp(28px, 4vw, 42px); letter-spacing: -0.03em; }
+    h2 { margin: 0 0 14px; }
+    p { color: #516070; line-height: 1.55; }
+    form { display: grid; grid-template-columns: minmax(0, 1fr) 240px auto; gap: 12px; margin-top: 22px; }
+    input { padding: 14px 14px; border: 1px solid #cbd5e1; border-radius: 12px; font-size: 15px; min-width: 0; }
+    button { padding: 14px 18px; border: 0; border-radius: 12px; background: #0f172a; color: white; font-weight: 800; cursor: pointer; }
+    button:disabled { opacity: .55; cursor: wait; }
+    .notice { margin-top: 12px; font-size: 13px; color: #64748b; }
+    .scope { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 16px; }
+    .scope-box { border: 1px solid #e2e8f0; border-radius: 14px; background: #f8fafc; padding: 14px; font-size: 13px; color: #475569; }
+    .scope-box strong { color: #0f172a; display: block; margin-bottom: 6px; }
+    .result { margin-top: 22px; display: none; }
+    .cards { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin: 18px 0; }
+    .card, .panel { background: white; border: 1px solid #e3e8ef; border-radius: 16px; padding: 16px; }
+    .metric { font-size: 28px; font-weight: 900; color: #0f172a; }
+    .label { color: #64748b; font-size: 13px; margin-top: 6px; }
+    .status-pass { color: #148345; font-weight: 800; }
+    .status-warn { color: #b25d00; font-weight: 800; }
+    .status-fail { color: #b42318; font-weight: 800; }
+    table { width: 100%; border-collapse: collapse; font-size: 14px; }
+    th, td { border-bottom: 1px solid #edf1f7; padding: 12px 8px; text-align: left; vertical-align: top; }
+    th { color: #334155; background: #f8fafc; }
+    code { background: #f1f5f9; border-radius: 6px; padding: 2px 5px; }
+    .error { background: #fff1f2; border: 1px solid #fecdd3; color: #9f1239; padding: 14px; border-radius: 12px; display: none; margin-top: 16px; }
+    .small { font-size: 13px; color: #64748b; }
+    .pill { display: inline-block; padding: 4px 8px; border-radius: 999px; background: #ecfdf5; color: #166534; font-weight: 800; font-size: 12px; }
+    @media (max-width: 900px) { form, .cards, .scope { grid-template-columns: 1fr; } }
+  </style>
+</head>
+<body>
+  <main class="wrap">
+    <section class="hero">
+      <span class="pill">API-free • On-page/content only • Vercel ready</span>
+      <h1>Pure On-Page SEO Checker</h1>
+      <p>Checks only verifiable data from the target page and same-origin public files. No backlink, DA/PA, traffic, Google ranking, search volume, keyword difficulty, or third-party SEO database data.</p>
+      <form id="seoForm">
+        <input id="url" type="text" placeholder="https://example.com/page" required>
+        <input id="keyword" type="text" placeholder="Target keyword optional">
+        <button id="submitBtn" type="submit">Check SEO</button>
+      </form>
+      <div class="notice">Pure sources: fetched HTML, visible text, meta tags, headings, links, images, robots.txt, sitemap.xml.</div>
+      <div class="scope">
+        <div class="scope-box"><strong>Included</strong> Title, meta description, headings, content words, canonical, robots meta, viewport, images alt, internal links, structured data, basic response time.</div>
+        <div class="scope-box"><strong>Excluded</strong> Backlinks, referring domains, DA/PA, spam score, traffic estimate, ranking, search volume, keyword difficulty, competitor off-page data.</div>
+      </div>
+    </section>
+
+    <div id="error" class="error"></div>
+
+    <section id="result" class="result">
+      <div class="cards">
+        <div class="card"><div class="metric" id="score">-</div><div class="label">SEO Score</div></div>
+        <div class="card"><div class="metric" id="issues">-</div><div class="label">Issues / Warnings</div></div>
+        <div class="card"><div class="metric" id="words">-</div><div class="label">Visible Words</div></div>
+        <div class="card"><div class="metric" id="load">-</div><div class="label">Fetch Time</div></div>
+      </div>
+
+      <div class="panel">
+        <h2>Page Summary</h2>
+        <div id="summary" class="small"></div>
+      </div>
+
+      <div class="panel" style="margin-top:16px">
+        <h2>Purity Proof</h2>
+        <div id="purity" class="small"></div>
+      </div>
+
+      <div class="panel" style="margin-top:16px; overflow:auto">
+        <h2>Checks with Evidence</h2>
+        <table>
+          <thead><tr><th>Status</th><th>Check</th><th>Evidence</th><th>Recommendation</th></tr></thead>
+          <tbody id="checks"></tbody>
+        </table>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    const form = document.getElementById('seoForm');
+    const btn = document.getElementById('submitBtn');
+    const errorBox = document.getElementById('error');
+    const result = document.getElementById('result');
+
+    function escapeHtml(value) {
+      return String(value ?? '').replace(/[&<>'"]/g, char => ({
+        '&': '&amp;', '<': '&lt;', '>': '&gt;', "'": '&#039;', '"': '&quot;'
+      }[char]));
+    }
+
+    function listHtml(items) {
+      return `<ul>${items.map(item => `<li>${escapeHtml(item)}</li>`).join('')}</ul>`;
+    }
+
+    form.addEventListener('submit', async (event) => {
+      event.preventDefault();
+      errorBox.style.display = 'none';
+      result.style.display = 'none';
+      btn.disabled = true;
+      btn.textContent = 'Checking...';
+
+      try {
+        const response = await fetch('/api/check', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            url: document.getElementById('url').value,
+            keyword: document.getElementById('keyword').value
+          })
+        });
+        const data = await response.json();
+        if (!response.ok) throw new Error(data.error || 'Check failed');
+        renderReport(data);
+      } catch (error) {
+        errorBox.textContent = error.message;
+        errorBox.style.display = 'block';
+      } finally {
+        btn.disabled = false;
+        btn.textContent = 'Check SEO';
+      }
+    });
+
+    function renderReport(data) {
+      document.getElementById('score').textContent = `${data.score}/100`;
+      document.getElementById('issues').textContent = data.issues.length;
+      document.getElementById('words').textContent = data.summary.wordCount;
+      document.getElementById('load').textContent = `${data.loadTimeMs}ms`;
+      document.getElementById('summary').innerHTML = `
+        <p><strong>Final URL:</strong> ${escapeHtml(data.finalUrl)}</p>
+        <p><strong>Title:</strong> ${escapeHtml(data.summary.title || 'Missing')} (${data.summary.titleLength} chars)</p>
+        <p><strong>Meta description:</strong> ${escapeHtml(data.summary.metaDescription || 'Missing')} (${data.summary.metaDescriptionLength} chars)</p>
+        <p><strong>H1 count:</strong> ${data.summary.h1Count} | <strong>Images missing alt:</strong> ${data.summary.imagesWithoutAlt}/${data.summary.imageCount} | <strong>Internal links:</strong> ${data.summary.internalLinkCount} | <strong>External links found on page:</strong> ${data.summary.externalLinkCount}</p>
+        <p><strong>Data policy:</strong> ${escapeHtml(data.dataPolicy)}</p>
+      `;
+
+      document.getElementById('purity').innerHTML = `
+        <p><strong>Data sources used:</strong></p>${listHtml(data.purity.dataSources)}
+        <p><strong>Excluded SEO data:</strong></p>${listHtml(data.purity.excludedData)}
+        <p><strong>External API keys required:</strong> ${data.purity.externalApiKeysRequired ? 'Yes' : 'No'} | <strong>Third-party SEO databases used:</strong> ${data.purity.thirdPartySeoDatabasesUsed ? 'Yes' : 'No'}</p>
+      `;
+
+      document.getElementById('checks').innerHTML = data.checks.map(check => `
+        <tr>
+          <td class="status-${check.status}">${escapeHtml(check.status.toUpperCase())}</td>
+          <td><strong>${escapeHtml(check.label)}</strong><br><span class="small">${escapeHtml(check.category)}</span></td>
+          <td>${escapeHtml(check.evidence)}</td>
+          <td>${escapeHtml(check.recommendation)}</td>
+        </tr>
+      `).join('');
+      result.style.display = 'block';
+    }
+  </script>
+</body>
+</html>

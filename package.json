@@ -1,0 +1,21 @@
+{
+  "name": "pure-onpage-seo-checker-vercel-github",
+  "version": "2.1.0",
+  "description": "GitHub + Vercel ready API-free pure on-page SEO checker. Checks only verifiable page/content/HTML data from the target website.",
+  "type": "module",
+  "scripts": {
+    "check": "node --check api/check.js && node --check api/health.js && node --check lib/seo-checker.js",
+    "purity": "node scripts/purity-check.js",
+    "smoke": "node scripts/smoke-test.js",
+    "test": "npm run check && npm run purity && npm run smoke",
+    "build": "npm test",
+    "vercel-build": "npm test"
+  },
+  "dependencies": {
+    "cheerio": "^1.0.0"
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "license": "MIT"
+}
